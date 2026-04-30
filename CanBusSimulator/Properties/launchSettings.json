@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "CanBusSimulator": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DEVICE_IP": "0.0.0.0",
+        "DEVICE_PORT": "4001",
+        "REMOTE_IP": "192.168.11.120",
+        "REMOTE_PORT": "3002",
+        "INTERVAL_MS": "100",
+        "PGN": "0xF004",
+        "MODE": "archivo",
+        "DATA_DIR": "data"
+      }
+    }
+  }
+}

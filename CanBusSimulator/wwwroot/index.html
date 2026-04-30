@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CAN BUS Simulator v3.2.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e14;--bg-2:#0d1218;--surface:#10161f;--surface-2:#141b26;--input-bg:#080b10;--border:#1c2430;--border-soft:#161c25;--border-hard:#2a3644;--text:#e6edf3;--text-dim:#8a97a8;--text-mute:#4a5768;--text-ghost:#2d3847;--cyan:#39d4d4;--green:#4ade80;--red:#ef4444;--orange:#f59e0b;--amber:#fbbf24;--blue:#3b82f6;--blue-soft:#1e40af}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#020408;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;padding:32px 16px}
+.app{max-width:1000px;margin:0 auto;background:var(--bg);border:1px solid var(--border-hard);border-radius:6px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,0.6)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--border);background:var(--bg-2)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.brand .title{font-size:13px;font-weight:700;letter-spacing:.12em}
+.brand .id{font-size:11px;color:var(--text-mute);letter-spacing:.1em}
+.brand .ver{font-size:11px;color:#bfd4ff;background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.35);padding:3px 8px;border-radius:3px;font-weight:500}
+.status-group{display:flex;align-items:center;gap:18px}
+.stat{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;font-weight:500}
+.stat .led{width:7px;height:7px;border-radius:50%}
+.stat.run .led{background:var(--text-mute)}
+.stat.run.on .led{background:var(--green);box-shadow:0 0 6px var(--green)}
+.stat.tx .led{background:var(--text-mute)}
+.stat.tx.on .led{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.stat.rx .led{background:var(--text-mute)}
+.stat.rec .led{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.1s infinite}
+.stat.run.on{color:var(--green)}
+.stat.tx.on{color:var(--cyan)}
+.stat.run,.stat.tx,.stat.rx{color:var(--text-mute)}
+.stat.rec{color:var(--red);display:none}
+.stat.rec.on{display:flex}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.menu-btn{width:28px;height:22px;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);cursor:pointer;font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg)}
+.tab{padding:14px 22px;font-size:11px;letter-spacing:.15em;font-weight:600;color:var(--text-mute);cursor:pointer;border:0;border-bottom:2px solid transparent;background:none;font-family:inherit}
+.tab:hover{color:var(--text-dim)}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.tab-content{display:none}
+.tab-content.active{display:grid}
+.toast{position:fixed;top:24px;right:24px;z-index:200;padding:14px 20px;border-radius:4px;background:var(--surface);border-left:4px solid var(--amber);font-size:12px;color:var(--text);max-width:400px;box-shadow:0 10px 40px -10px rgba(0,0,0,.8);opacity:0;transform:translateX(20px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateX(0)}
+.toast.err{border-left-color:var(--red)}
+.toast.ok{border-left-color:var(--green)}
+.toast .t-title{font-weight:600;letter-spacing:.08em;margin-bottom:4px;font-size:11px}
+.toast.err .t-title{color:var(--red)}
+.toast.ok .t-title{color:var(--green)}
+.toast.warn .t-title{color:var(--amber)}
+#tab-control{grid-template-columns:320px 1fr;min-height:600px}
+.panel-left{border-right:1px solid var(--border);padding:20px 22px 24px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;letter-spacing:.18em;font-weight:600;color:var(--text-dim);margin:22px 0 12px}
+.sec-head:first-child{margin-top:0}
+.sec-head .num{color:var(--text-ghost);font-weight:400}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field label{display:block;font-size:10px;letter-spacing:.12em;font-weight:500;color:var(--text-dim);margin-bottom:5px}
+.field input{width:100%;background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:12px;font-weight:500;padding:8px 10px;border-radius:3px;outline:none}
+.field input:focus{border-color:var(--cyan)}
+.field input.mono-accent{color:var(--orange)}
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.mode-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);font-family:inherit;font-size:10px;letter-spacing:.15em;font-weight:600;padding:10px 0;border-radius:3px;cursor:pointer}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active{background:var(--blue-soft);color:#dbeafe;border-color:#2563eb}
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--surface);border:1px solid var(--border-hard);color:var(--text);font-family:inherit;font-size:11px;letter-spacing:.14em;font-weight:600;padding:11px 0;border-radius:3px;cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn .ico{font-size:10px}
+.btn.iniciar{background:rgba(74,222,128,.12);border-color:var(--green);color:var(--green)}
+.btn.iniciar:hover{background:rgba(74,222,128,.2)}
+.btn.detener{color:var(--text-dim)}
+.btn.record{grid-column:1/-1;color:var(--red);border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.06)}
+.btn.record:hover{background:rgba(239,68,68,.15)}
+.btn.record .rec-dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.btn.record.on{background:rgba(239,68,68,.18);color:#fca5a5;border-color:var(--red)}
+.btn.record.on .rec-dot{animation:blink 1.1s infinite}
+.counters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.counter{background:var(--input-bg);border:1px solid var(--border);border-radius:3px;padding:12px 10px}
+.counter .label{font-size:9px;letter-spacing:.15em;font-weight:500;color:var(--text-dim);margin-bottom:6px}
+.counter .val{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.02em}
+.counter.warn .val{color:var(--amber)}
+.counter.err .val{color:var(--text-ghost)}
+.counter.err.active .val{color:var(--red)}
+.panel-right{display:grid;grid-template-rows:auto 1fr auto}
+.mon-head{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--border)}
+.mon-head .left{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;font-weight:600}
+.mon-head .left .bullet{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.mon-head .left .dash{color:var(--text-mute);margin:0 6px}
+.mon-head .left .sub{color:var(--text-dim);font-weight:500}
+.mon-head .right{font-size:11px;color:var(--text-dim)}
+.mon-head .right .pct{color:var(--orange);font-weight:600}
+.mon-table{border-bottom:1px solid var(--border);position:relative;max-height:340px;overflow-y:auto}
+.mon-row{display:grid;grid-template-columns:100px 90px 40px 30px 1fr;padding:8px 22px;font-size:12px;gap:16px;align-items:center;border-bottom:1px solid var(--border-soft)}
+.mon-row.header{font-size:10px;letter-spacing:.12em;font-weight:600;color:var(--text-dim);padding:10px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:1}
+.mon-row.new{animation:flash .6s}
+.mon-row.heartbeat .id{color:var(--amber)!important}
+@keyframes flash{0%{background:rgba(57,212,212,.18)}100%{background:transparent}}
+.mon-row .time{color:var(--text-mute)}
+.mon-row .id{color:var(--cyan);font-weight:500}
+.mon-row .dir{display:inline-block;padding:2px 8px;font-size:10px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);color:#93c5fd;border-radius:2px;text-align:center;font-weight:600}
+.mon-row .dlc{color:var(--text-dim)}
+.mon-row .data{color:var(--text);font-weight:500;letter-spacing:.05em}
+.mon-empty{padding:40px 22px;text-align:center;color:var(--text-mute);font-size:12px}
+.activity{padding:18px 22px 22px}
+.activity-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:10px;letter-spacing:.15em;font-weight:600;color:var(--text-dim)}
+.activity-head .pct{color:var(--cyan)}
+.activity-graph{height:70px;position:relative}
+#tab-sensores{grid-template-columns:1fr;padding:24px;gap:14px}
+.sensors-topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sensors-banner{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);padding:10px 14px;border-radius:4px;font-size:11px;color:var(--amber);letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sensors-banner .hb-info{display:flex;align-items:center;gap:10px}
+.sensors-banner .hb-led{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.sensors-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sensor-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,opacity .2s}
+.sensor-card.disabled{opacity:.45}
+.sensor-card .s-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sensor-card .s-label{font-size:11px;letter-spacing:.08em;font-weight:600;color:var(--text)}
+.sensor-card .s-canid{font-size:9px;color:var(--text-mute);letter-spacing:.08em}
+.sensor-card .s-live{font-size:26px;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1;min-height:26px}
+.sensor-card .s-live.nodata{color:var(--text-ghost);font-size:14px;font-weight:500}
+.sensor-card .s-live .unit{font-size:12px;color:var(--text-mute);font-weight:500;margin-left:4px}
+.sensor-card .s-edit{display:flex;gap:6px;align-items:center}
+.sensor-card .s-edit input[type="number"]{flex:1;background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:12px;font-weight:500;padding:6px 8px;border-radius:3px;outline:none}
+.sensor-card .s-edit input[type="number"]:focus{border-color:var(--cyan)}
+.sensor-card .s-edit input[type="number"].dirty{border-color:var(--orange);background:rgba(245,158,11,.05)}
+.sensor-card .s-edit .s-apply{background:rgba(57,212,212,.1);border:1px solid rgba(57,212,212,.4);color:var(--cyan);font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.1em;padding:6px 10px;border-radius:3px;cursor:pointer;transition:all .2s}
+.sensor-card .s-edit .s-apply:hover{background:rgba(57,212,212,.2)}
+.sensor-card .s-edit .s-apply.saved{background:rgba(74,222,128,.2);border-color:var(--green);color:var(--green)}
+.sensor-card.highlight{border-color:var(--cyan)}
+.sensors-empty-list{grid-column:1/-1;padding:60px;text-align:center;color:var(--text-mute);font-size:13px;background:var(--surface);border:1px dashed var(--border-hard);border-radius:4px}
+#tab-archivos{grid-template-columns:1fr;padding:24px}
+.files-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.files-bar .title{font-size:11px;letter-spacing:.15em;font-weight:600;color:var(--text-dim)}
+.files-bar .actions{display:flex;gap:8px}
+.files-list{background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.file-row{display:grid;grid-template-columns:1fr 60px 80px 140px 260px;padding:12px 16px;gap:16px;align-items:center;border-bottom:1px solid var(--border-soft);font-size:12px}
+.file-row:last-child{border-bottom:0}
+.file-row.header{font-size:10px;letter-spacing:.12em;font-weight:600;color:var(--text-dim);background:var(--bg-2)}
+.file-row .fname{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-row .fext{display:inline-block;padding:2px 6px;font-size:10px;font-weight:600;background:var(--bg-2);color:var(--text-dim);border-radius:2px;letter-spacing:.05em;text-align:center;text-transform:uppercase}
+.file-row .fext.hex{color:var(--cyan);background:rgba(57,212,212,.08)}
+.file-row .fext.txt,.file-row .fext.log{color:var(--amber);background:rgba(251,191,36,.08)}
+.file-row .fsize{color:var(--text-dim)}
+.file-row .fmod{color:var(--text-mute);font-size:11px}
+.file-row .factions{display:flex;gap:6px;justify-content:flex-end}
+.file-row .fact{background:var(--surface-2);border:1px solid var(--border);color:var(--cyan);font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.1em;padding:6px 10px;border-radius:3px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.file-row .fact:hover{background:var(--bg);border-color:var(--cyan)}
+.file-row .fact.download{color:var(--amber);border-color:rgba(251,191,36,.35)}
+.file-row .fact.delete{color:var(--red);border-color:rgba(239,68,68,.35)}
+.file-row .fact.delete:hover{background:rgba(239,68,68,.12);border-color:var(--red)}
+.file-row .fact:disabled{opacity:.55;cursor:not-allowed;color:var(--text-mute)}
+.file-row.current{background:rgba(57,212,212,.06)}
+.file-row.current .fname::before{content:'● ';color:var(--cyan)}
+.btn-sm{background:var(--surface-2);border:1px solid var(--border-hard);color:var(--text-dim);font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.12em;padding:8px 14px;border-radius:3px;cursor:pointer}
+.btn-sm:hover{color:var(--text)}
+.btn-sm.primary{color:var(--cyan);border-color:rgba(57,212,212,.45)}
+.btn-sm.danger{color:var(--red);border-color:rgba(239,68,68,.45)}
+.empty-msg{padding:60px;text-align:center;color:var(--text-mute);font-size:13px}
+#tab-logs{grid-template-columns:1fr;padding:0}
+.logs-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:1px solid var(--border)}
+.logs-bar .title{font-size:11px;letter-spacing:.15em;font-weight:600;color:var(--text-dim)}
+.logs{max-height:500px;min-height:400px;overflow-y:auto;padding:14px 22px;font-size:11px;line-height:1.7;background:var(--bg)}
+.log-line{display:grid;grid-template-columns:80px 60px 1fr;gap:10px;padding:2px 0}
+.log-line .t{color:var(--text-mute)}
+.log-line .lvl{font-weight:600;letter-spacing:.1em}
+.log-line.info .lvl{color:var(--cyan)}
+.log-line.warn .lvl{color:var(--amber)}
+.log-line.err .lvl{color:var(--red)}
+.log-line.event .lvl{color:var(--green)}
+.log-line .msg{color:var(--text);word-break:break-all}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px;border-top:1px solid var(--border);background:var(--bg-2);font-size:11px}
+.statusbar .left{display:flex;align-items:center;gap:8px;color:var(--text-dim)}
+.statusbar .left .led{width:7px;height:7px;border-radius:50%;background:var(--orange)}
+.statusbar .left.running .led{background:var(--green);box-shadow:0 0 6px var(--green)}
+.statusbar .left .state{color:var(--text);font-weight:500}
+.statusbar .right{color:var(--orange);font-weight:500}
+.statusbar .right.none{color:var(--text-mute)}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-backdrop.active{display:flex}
+.modal{background:var(--bg);border:1px solid var(--border-hard);border-radius:6px;width:100%;max-width:720px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px -10px rgba(0,0,0,.8)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--border);background:var(--bg-2)}
+.modal-head h2{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--text)}
+.modal-head .close{background:none;border:0;color:var(--text-dim);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px}
+.modal-head .close:hover{color:var(--text)}
+.modal-body{overflow-y:auto;padding:18px 22px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--border);background:var(--bg-2);display:flex;justify-content:space-between;align-items:center}
+.modal-foot .info{font-size:10px;color:var(--text-mute);letter-spacing:.08em}
+.modal-foot .actions{display:flex;gap:8px}
+.sensor-pick-list{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.sensor-pick{display:grid;grid-template-columns:32px 1fr 110px 90px 80px 90px;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--border-soft);border-radius:3px;font-size:12px}
+.sensor-pick.enabled{border-color:rgba(57,212,212,.3);background:var(--surface-2)}
+.sensor-pick input[type="checkbox"]{width:16px;height:16px;accent-color:var(--cyan);cursor:pointer}
+.sensor-pick .p-label{font-weight:500;color:var(--text)}
+.sensor-pick .p-canid{font-size:10px;color:var(--cyan);letter-spacing:.06em}
+.sensor-pick .p-val{background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:5px 8px;border-radius:3px;width:100%}
+.sensor-pick .p-val:focus{outline:none;border-color:var(--cyan)}
+.sensor-pick .p-unit{color:var(--text-mute);font-size:10px;letter-spacing:.06em}
+.sensor-pick .p-remove{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);color:var(--red);font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.08em;padding:5px 8px;border-radius:3px;cursor:pointer}
+.sensor-pick .p-remove:disabled{opacity:.3;cursor:not-allowed}
+.add-sensor-box{background:var(--surface);border:1px dashed var(--border-hard);border-radius:4px;padding:14px}
+.add-sensor-box h3{font-size:10px;letter-spacing:.15em;color:var(--text-dim);margin-bottom:12px}
+.add-sensor-form{display:grid;grid-template-columns:120px 1fr 100px 80px 90px;gap:8px;align-items:end}
+.add-sensor-form label{display:block;font-size:9px;letter-spacing:.1em;color:var(--text-dim);margin-bottom:4px}
+.add-sensor-form input{width:100%;background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:6px 8px;border-radius:3px;outline:none}
+.add-sensor-form input:focus{border-color:var(--cyan)}
+.add-sensor-form .add-btn{background:rgba(74,222,128,.1);border:1px solid var(--green);color:var(--green);font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.1em;padding:7px 10px;border-radius:3px;cursor:pointer}
+.hb-box{background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.25);border-radius:4px;padding:14px;margin-bottom:16px}
+.hb-box h3{font-size:10px;letter-spacing:.15em;color:var(--amber);margin-bottom:10px}
+.hb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-dim)}
+.hb-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.hb-row .hb-input{background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:5px 8px;border-radius:3px;outline:none;width:80px}
+@media(max-width:760px){#tab-control{grid-template-columns:1fr}.panel-left{border-right:none;border-bottom:1px solid var(--border)}.sensors-grid{grid-template-columns:1fr}.tabs{overflow-x:auto}.mon-row{grid-template-columns:80px 80px 36px 26px 1fr;gap:10px;padding:8px 14px;font-size:11px}.file-row{grid-template-columns:1fr 50px 70px 220px}.file-row .fmod{display:none}.sensor-pick{grid-template-columns:30px 1fr 70px}.sensor-pick .p-canid,.sensor-pick .p-unit,.sensor-pick .p-remove{display:none}.add-sensor-form{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"><div class="t-title" id="toastTitle">INFO</div><div id="toastMsg"></div></div>
+<div class="app">
+<div class="topbar"><div class="brand"><span class="dot"></span><span class="title">CAN BUS SIMULATOR</span><span class="id">AX140900</span><span class="ver">v3.2.2</span></div>
+<div class="status-group"><div class="stat run" id="statRun"><span class="led"></span>RUN</div><div class="stat tx" id="statTx"><span class="led"></span>TX</div><div class="stat rx"><span class="led"></span>RX</div><div class="stat rec" id="statRec"><span class="led"></span>REC</div><button class="menu-btn">···</button></div></div>
+<div class="tabs" id="tabs"><button class="tab active" data-tab="control">CONTROL</button><button class="tab" data-tab="sensores">SENSORES</button><button class="tab" data-tab="archivos">ARCHIVOS</button><button class="tab" data-tab="logs">LOGS</button></div>
+<div class="tab-content active" id="tab-control">
+<aside class="panel-left">
+<div class="sec-head">CONFIGURACION <span class="num">01</span></div>
+<div class="field-grid"><div class="field"><label>DEVICE IP</label><input id="devIp" value="0.0.0.0"/></div><div class="field"><label>PORT</label><input id="devPort" value="4001"/></div></div>
+<div class="field-grid"><div class="field"><label>REMOTE IP</label><input id="remIp" value="192.168.11.120"/></div><div class="field"><label>PORT</label><input id="remPort" value="3002"/></div></div>
+<div class="field-grid"><div class="field"><label>INTERVAL</label><input id="interval" value="100 ms"/></div><div class="field"><label>PGN</label><input id="pgn" class="mono-accent" value="0xF004"/></div></div>
+<div class="sec-head">MODO DE OPERACION <span class="num">02</span></div>
+<div class="mode-toggle" id="modeToggle"><button class="mode-btn" data-mode="sensores">SENSORES</button><button class="mode-btn active" data-mode="archivo">ARCHIVO</button><button class="mode-btn" data-mode="ambos">AMBOS</button></div>
+<div class="sec-head">CONTROL <span class="num">03</span></div>
+<div class="ctrl-grid"><button class="btn iniciar" id="btnStart"><span class="ico">&#9654;</span> INICIAR</button><button class="btn detener" id="btnStop"><span class="ico">&#9632;</span> DETENER</button></div>
+<div class="ctrl-grid"><button class="btn record" id="btnRec"><span class="rec-dot"></span> RECORD</button></div>
+<div class="sec-head">CONTADORES <span class="num">04</span></div>
+<div class="counters"><div class="counter"><div class="label">TRAMAS</div><div class="val" id="cntFrames">0</div></div><div class="counter warn"><div class="label">HEARTB.</div><div class="val" id="cntHb">0</div></div><div class="counter err" id="cntErrBox"><div class="label">ERRORES</div><div class="val" id="cntErr">0</div></div></div>
+</aside>
+<section class="panel-right">
+<div class="mon-head"><div class="left"><span class="bullet"></span><span>BUS MONITOR</span><span class="dash">&mdash;</span><span class="sub">LIVE CAPTURE</span></div>
+<div class="right"><span id="framesSession">0</span> / <span id="framesSession2">0</span> frames &middot; <span class="pct" id="successPct">&mdash;</span></div></div>
+<div class="mon-table" id="monTable"><div class="mon-row header"><div>TIME</div><div>CAN ID</div><div>DIR</div><div>DLC</div><div>DATA (HEX)</div></div><div class="mon-empty" id="monEmpty">Esperando tramas... pulsa INICIAR</div></div>
+<div class="activity"><div class="activity-head"><span>BUS ACTIVITY</span><span class="pct" id="busActivityPct">0%</span></div>
+<div class="activity-graph"><svg viewBox="0 0 600 70" width="100%" height="100%" preserveAspectRatio="none"><polyline id="actLine" fill="none" stroke="#39d4d4" stroke-width="1.2" opacity="0.9"/></svg></div></div>
+</section>
+</div>
+<div class="tab-content" id="tab-sensores">
+<div class="sensors-topbar"><div class="sec-head" style="margin:0">SENSORES ACTIVOS</div><button class="btn-sm primary" id="btnManageSensors">GESTIONAR SENSORES</button></div>
+<div class="sensors-banner" id="hbBanner"><div class="hb-info"><span class="hb-led"></span><span><strong>HEARTBEAT J1939 TD</strong> &middot; CAN ID <strong>18FEE600</strong> &middot; Hora del sistema</span></div><div id="hbStatus">cada 1000 ms &middot; habilitado</div></div>
+<div class="sensors-grid" id="sensorsGrid"></div>
+</div>
+<div class="tab-content" id="tab-archivos">
+<div class="files-bar"><span class="title">ARCHIVOS EN DATA/</span><div class="actions"><input type="file" id="fileInput" style="display:none"/><button class="btn-sm" id="btnRefresh">REFRESCAR</button><button class="btn-sm primary" id="btnUpload">SUBIR ARCHIVO</button></div></div>
+<div class="files-list" id="filesList"><div class="file-row header"><div>NOMBRE</div><div>TIPO</div><div>TAMANO</div><div>MODIFICADO</div><div style="text-align:right">ACCIONES</div></div><div class="empty-msg" id="filesEmpty">Cargando...</div></div>
+</div>
+<div class="tab-content" id="tab-logs"><div class="logs-bar"><span class="title">EVENT LOG</span><button class="btn-sm" id="btnClearLogs">LIMPIAR</button></div><div class="logs" id="logsBox"></div></div>
+<div class="statusbar"><div class="left" id="statusLeft"><span class="led"></span><span class="state" id="stateTxt">Stopped</span><span>&middot;</span><span id="sinceTxt">&mdash;</span></div><div class="right none" id="currentFile">sin archivo</div></div>
+</div>
+<div class="modal-backdrop" id="modalSensors"><div class="modal">
+<div class="modal-head"><h2>GESTIONAR SENSORES</h2><button class="close" id="modalClose">&times;</button></div>
+<div class="modal-body">
+<div class="hb-box"><h3>TRAMA FIJA DE HEARTBEAT - J1939 TD (PGN 0xFEE6)</h3>
+<div class="hb-row"><label><input type="checkbox" id="hbEnabled"/> Habilitado</label><span>Intervalo:</span><input type="number" class="hb-input" id="hbInterval" min="100" max="60000" step="100" value="1000"/><span>ms</span><span style="color:var(--text-mute)">&middot; contiene hora del sistema</span></div></div>
+<h3 style="font-size:10px;letter-spacing:.15em;color:var(--text-dim);margin-bottom:10px">LISTA DE SENSORES &middot; activa con el checkbox</h3>
+<div class="sensor-pick-list" id="sensorPickList"></div>
+<div class="add-sensor-box"><h3>AGREGAR SENSOR CUSTOM</h3>
+<div class="add-sensor-form">
+<div><label>CAN ID (hex)</label><input type="text" id="newCanId" placeholder="18FF1234" maxlength="8"/></div>
+<div><label>NOMBRE</label><input type="text" id="newLabel" placeholder="Mi sensor"/></div>
+<div><label>UNIDAD</label><input type="text" id="newUnit" placeholder="C"/></div>
+<div><label>VALOR</label><input type="number" id="newValue" value="0" step="0.1"/></div>
+<button class="add-btn" id="btnAddSensor">+ AGREGAR</button>
+</div></div>
+</div>
+<div class="modal-foot"><div class="info" id="modalInfo">0 sensores &middot; 0 activos</div><div class="actions"><button class="btn-sm" id="btnModalCancel">CANCELAR</button><button class="btn-sm primary" id="btnModalSave">GUARDAR</button></div></div>
+</div></div>
+
+<script>
+const api = (path, opts={}) => fetch(path, {headers:{'Content-Type':'application/json'}, ...opts}).then(async r => {
+  const ct = r.headers.get('content-type') || '';
+  const body = ct.includes('application/json') ? await r.json() : await r.text();
+  if (!r.ok) { const err = new Error((body && body.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+  return body;
+});
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function toast(level, title, msg, ms) {
+  ms = ms || 4000;
+  const el = $('toast');
+  el.className = 'toast ' + level;
+  $('toastTitle').textContent = title;
+  $('toastMsg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+const BUILTIN_SENSORS = [
+  { canId: '18F00400', label: 'RPM MOTOR',      unit: 'rpm',  def: 1500 },
+  { canId: '18FEF100', label: 'VELOCIDAD',      unit: 'km/h', def: 60 },
+  { canId: '18FEEE00', label: 'TEMP. REFRIG.',  unit: 'C',    def: 90 },
+  { canId: '18FEF700', label: 'VOLTAJE BAT.',   unit: 'V',    def: 13.5 },
+  { canId: '18FEE500', label: 'HORAS MOTOR',    unit: 'h',    def: 1200 },
+  { canId: '18FEEF00', label: 'PRESION OIL',    unit: 'kPa',  def: 500 },
+  { canId: '18FEF200', label: 'CONSUMO INST.',  unit: 'L/h',  def: 12 },
+  { canId: '18FED500', label: 'TEMP. AMBIENTE', unit: 'C',    def: 20 },
+  { canId: '18EBFF00', label: 'TP.DT',          unit: '',     def: 1 }
+];
+
+let framesSession = 0;
+let activityBuf = new Array(40).fill(50);
+let currentSensors = [];
+let hbConfig = { enabled: true, intervalMs: 1000 };
+let modalDraft = [];
+const dirtyIds = new Set();
+const focusedIds = new Set();
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    const name = t.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('tab-' + name).classList.add('active');
+    if (name === 'archivos') loadFiles();
+    if (name === 'sensores') loadSensorsFromServer();
+  });
+});
+
+function setStatus(s) {
+  $('statRun').classList.toggle('on', s.running);
+  $('statRec').classList.toggle('on', s.recording);
+  $('statusLeft').classList.toggle('running', s.running);
+  $('stateTxt').textContent = s.running ? 'Running' : 'Stopped';
+  $('sinceTxt').textContent = 'since ' + new Date(s.stateChangedAt).toTimeString().slice(0,8);
+  $('cntFrames').textContent = s.frames;
+  $('cntHb').textContent = s.heartbeats;
+  $('cntErr').textContent = s.errors;
+  $('cntErrBox').classList.toggle('active', s.errors > 0);
+  $('btnRec').classList.toggle('on', s.recording);
+  if (document.activeElement !== $('devIp'))    $('devIp').value = s.deviceIp;
+  if (document.activeElement !== $('devPort'))  $('devPort').value = s.devicePort;
+  if (document.activeElement !== $('remIp'))    $('remIp').value = s.remoteIp;
+  if (document.activeElement !== $('remPort'))  $('remPort').value = s.remotePort;
+  if (document.activeElement !== $('interval')) $('interval').value = s.intervalMs + ' ms';
+  if (document.activeElement !== $('pgn'))      $('pgn').value = s.pgn;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === s.mode));
+  if (s.recordingFile) { $('currentFile').textContent = s.recordingFile.split(/[\\/]/).pop(); $('currentFile').classList.remove('none'); }
+  else if (s.playbackFile) { $('currentFile').textContent = s.playbackFile.split(/[\\/]/).pop(); $('currentFile').classList.remove('none'); }
+  else { $('currentFile').textContent = 'sin archivo'; $('currentFile').classList.add('none'); }
+
+  if (s.sensors) {
+    const newIds = s.sensors.map(x => x.canId).sort().join(',');
+    const oldIds = currentSensors.map(x => x.canId).sort().join(',');
+    if (newIds !== oldIds) {
+      currentSensors = s.sensors;
+      if ($('tab-sensores').classList.contains('active')) renderSensorsFull();
+    } else {
+      s.sensors.forEach(srv => {
+        const local = currentSensors.find(x => x.canId === srv.canId);
+        if (local) {
+          local.enabled = srv.enabled;
+          if (!dirtyIds.has(srv.canId) && !focusedIds.has(srv.canId)) local.value = srv.value;
+        }
+      });
+      if ($('tab-sensores').classList.contains('active')) syncCardStates();
+    }
+  }
+  if (typeof s.heartbeatEnabled === 'boolean') hbConfig.enabled = s.heartbeatEnabled;
+  if (s.heartbeatIntervalMs) hbConfig.intervalMs = s.heartbeatIntervalMs;
+  updateHbBanner();
+}
+
+function updateHbBanner() {
+  $('hbStatus').textContent = 'cada ' + hbConfig.intervalMs + ' ms - ' + (hbConfig.enabled ? 'habilitado' : 'deshabilitado');
+  $('hbBanner').style.opacity = hbConfig.enabled ? '1' : '0.5';
+}
+
+function addFrameRow(f) {
+  const monEmpty = $('monEmpty'); if (monEmpty) monEmpty.remove();
+  framesSession++;
+  const isHb = f.canId === '18FEE600';
+  const div = document.createElement('div');
+  div.className = 'mon-row new' + (isHb ? ' heartbeat' : '');
+  div.innerHTML = '<div class="time">' + f.time.toFixed(6).padStart(10,' ') + '</div>' +
+                  '<div class="id">' + f.canId + (isHb ? ' &#9829;' : '') + '</div>' +
+                  '<div><span class="dir">' + f.dir + '</span></div>' +
+                  '<div class="dlc">' + f.dlc + '</div>' +
+                  '<div class="data">' + f.data + '</div>';
+  const monTable = $('monTable');
+  monTable.appendChild(div);
+  const rows = monTable.querySelectorAll('.mon-row:not(.header)');
+  if (rows.length > 60) rows[0].remove();
+  monTable.scrollTop = monTable.scrollHeight;
+  $('framesSession').textContent = framesSession;
+  $('framesSession2').textContent = framesSession;
+  $('successPct').textContent = '99.9%';
+  $('statTx').classList.add('on');
+  clearTimeout(window._txTimer);
+  window._txTimer = setTimeout(() => $('statTx').classList.remove('on'), 120);
+  activityBuf.shift();
+  activityBuf.push(Math.random() > 0.5 ? 20 : 48);
+  redrawActivity();
+  updateLiveFromFrame(f);
+}
+
+function redrawActivity() {
+  const pts = [];
+  activityBuf.forEach((v, i) => { const x = (i / (activityBuf.length - 1)) * 600; pts.push(x.toFixed(1) + ',' + v); });
+  $('actLine').setAttribute('points', pts.join(' '));
+  const active = activityBuf.filter(v => v < 35).length;
+  $('busActivityPct').textContent = Math.round((active / activityBuf.length) * 100) + '%';
+}
+
+const DECODERS = {
+  '18F00400': d => ((d[3] | (d[4]<<8)) * 0.125),
+  '18FEF100': d => ((d[1] | (d[2]<<8)) / 256),
+  '18FEEE00': d => (d[0] - 40),
+  '18FEF700': d => ((d[4] | (d[5]<<8)) * 0.05),
+  '18FEE500': d => ((d[0] | (d[1]<<8) | (d[2]<<16) | (d[3]<<24)) * 0.05),
+  '18FEEF00': d => (d[3] * 4),
+  '18FEF200': d => ((d[0] | (d[1]<<8)) * 0.05),
+  '18FED500': d => (d[1] - 40),
+  '18EBFF00': d => d[0]
+};
+
+function updateLiveFromFrame(f) {
+  const card = document.querySelector('.sensor-card[data-id="' + f.canId + '"]');
+  if (!card) return;
+  const dec = DECODERS[f.canId];
+  const bytes = f.data.split(' ').filter(x => x.length === 2).map(x => parseInt(x, 16));
+  let value;
+  try { value = dec ? dec(bytes) : (bytes[0] | (bytes[1]<<8)); } catch(e) { return; }
+  const liveEl = card.querySelector('.s-live');
+  if (!liveEl) return;
+  const unit = (liveEl.querySelector('.unit') && liveEl.querySelector('.unit').textContent) || '';
+  const decimals = parseInt(liveEl.dataset.decimals || '0', 10);
+  liveEl.classList.remove('nodata');
+  liveEl.innerHTML = Number(value).toFixed(decimals) + '<span class="unit">' + escapeHtml(unit) + '</span>';
+  card.classList.add('highlight');
+  clearTimeout(card._hlTimer);
+  card._hlTimer = setTimeout(() => card.classList.remove('highlight'), 400);
+}
+
+async function loadSensorsFromServer() {
+  try {
+    const s = await api('/status');
+    if (s.sensors) currentSensors = s.sensors;
+    if (typeof s.heartbeatEnabled === 'boolean') hbConfig.enabled = s.heartbeatEnabled;
+    if (s.heartbeatIntervalMs) hbConfig.intervalMs = s.heartbeatIntervalMs;
+    updateHbBanner();
+    renderSensorsFull();
+  } catch (e) { logEvent('err', 'Error cargando sensores: ' + e.message); }
+}
+
+function renderSensorsFull() {
+  const grid = $('sensorsGrid');
+  dirtyIds.clear();
+  focusedIds.clear();
+  if (currentSensors.length === 0) {
+    grid.innerHTML = '<div class="sensors-empty-list">No hay sensores configurados.<br><br>Presiona <strong>GESTIONAR SENSORES</strong> para agregar.</div>';
+    return;
+  }
+  grid.innerHTML = currentSensors.map(s => {
+    const decimals = (s.unit === 'V' || s.unit === 'L/h') ? 2 : (s.unit === 'km/h' ? 1 : 0);
+    return '<div class="sensor-card ' + (!s.enabled ? 'disabled' : '') + '" data-id="' + s.canId + '">' +
+      '<div class="s-head"><div>' +
+        '<div class="s-label">' + escapeHtml(s.label) + '</div>' +
+        '<div class="s-canid">' + s.canId + (!s.enabled ? ' - OFF' : '') + '</div>' +
+      '</div></div>' +
+      '<div class="s-live nodata" data-decimals="' + decimals + '">' +
+        (s.enabled ? 'sin datos' : 'desactivado') + '<span class="unit">' + escapeHtml(s.unit) + '</span>' +
+      '</div>' +
+      '<div class="s-edit">' +
+        '<input type="number" value="' + s.value + '" step="any" data-action="value" data-id="' + s.canId + '"/>' +
+        '<button class="s-apply" data-action="apply" data-id="' + s.canId + '">SET</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  grid.querySelectorAll('.sensor-card').forEach(card => {
+    const id = card.dataset.id;
+    const input = card.querySelector('input[data-action="value"]');
+    const applyBtn = card.querySelector('button[data-action="apply"]');
+    input.addEventListener('focus', () => { focusedIds.add(id); });
+    input.addEventListener('blur', () => { focusedIds.delete(id); });
+    input.addEventListener('input', () => { dirtyIds.add(id); input.classList.add('dirty'); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') applyBtn.click(); });
+    applyBtn.addEventListener('click', async () => {
+      const val = parseFloat(input.value);
+      if (isNaN(val)) { toast('err', 'ERROR', 'Valor invalido'); return; }
+      try {
+        await api('/sensors', { method: 'PATCH', body: JSON.stringify({ canId: id, value: val }) });
+        const s = currentSensors.find(x => x.canId === id);
+        if (s) s.value = val;
+        dirtyIds.delete(id);
+        input.classList.remove('dirty');
+        applyBtn.classList.add('saved');
+        applyBtn.textContent = 'OK';
+        setTimeout(() => { applyBtn.classList.remove('saved'); applyBtn.textContent = 'SET'; }, 1500);
+        logEvent('event', 'SET ' + id + ' = ' + val);
+      } catch(e) { toast('err', 'SET fallo', e.message); }
+    });
+  });
+}
+
+function syncCardStates() {
+  const grid = $('sensorsGrid');
+  currentSensors.forEach(s => {
+    const card = grid.querySelector('.sensor-card[data-id="' + s.canId + '"]');
+    if (!card) return;
+    card.classList.toggle('disabled', !s.enabled);
+    const canidEl = card.querySelector('.s-canid');
+    if (canidEl) canidEl.textContent = s.canId + (!s.enabled ? ' - OFF' : '');
+  });
+}
+
+$('btnManageSensors').addEventListener('click', openModal);
+$('modalClose').addEventListener('click', closeModal);
+$('btnModalCancel').addEventListener('click', closeModal);
+$('btnModalSave').addEventListener('click', saveModal);
+$('modalSensors').addEventListener('click', e => { if (e.target.id === 'modalSensors') closeModal(); });
+$('btnAddSensor').addEventListener('click', addCustomSensor);
+
+function openModal() {
+  modalDraft = JSON.parse(JSON.stringify(currentSensors));
+  BUILTIN_SENSORS.forEach(b => {
+    if (!modalDraft.find(s => s.canId === b.canId)) {
+      modalDraft.push({ canId: b.canId, label: b.label, unit: b.unit, value: b.def, enabled: false, isBuiltin: true });
+    }
+  });
+  $('hbEnabled').checked = hbConfig.enabled;
+  $('hbInterval').value = hbConfig.intervalMs;
+  renderModal();
+  $('modalSensors').classList.add('active');
+}
+function closeModal() { $('modalSensors').classList.remove('active'); }
+
+function renderModal() {
+  const list = $('sensorPickList');
+  list.innerHTML = modalDraft.map((s, idx) =>
+    '<div class="sensor-pick ' + (s.enabled ? 'enabled' : '') + '" data-idx="' + idx + '">' +
+      '<input type="checkbox" ' + (s.enabled ? 'checked' : '') + ' data-action="toggle"/>' +
+      '<div><div class="p-label">' + escapeHtml(s.label) + (s.isBuiltin ? '' : ' [CUSTOM]') + '</div><div class="p-canid">' + s.canId + '</div></div>' +
+      '<input type="number" class="p-val" value="' + s.value + '" step="any" data-action="value"/>' +
+      '<span class="p-unit">' + escapeHtml(s.unit || '-') + '</span>' +
+      '<span class="p-unit">' + (s.isBuiltin ? 'built-in' : 'custom') + '</span>' +
+      '<button class="p-remove" data-action="remove" ' + (s.isBuiltin ? 'disabled' : '') + '>QUITAR</button>' +
+    '</div>'
+  ).join('');
+  list.querySelectorAll('.sensor-pick').forEach(row => {
+    const idx = +row.dataset.idx;
+    row.querySelector('[data-action="toggle"]').addEventListener('change', e => {
+      modalDraft[idx].enabled = e.target.checked;
+      row.classList.toggle('enabled', e.target.checked);
+      updateModalInfo();
+    });
+    row.querySelector('[data-action="value"]').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      modalDraft[idx].value = isNaN(v) ? 0 : v;
+    });
+    const rm = row.querySelector('[data-action="remove"]');
+    if (rm) rm.addEventListener('click', () => { if (!modalDraft[idx].isBuiltin) { modalDraft.splice(idx, 1); renderModal(); } });
+  });
+  updateModalInfo();
+}
+function updateModalInfo() {
+  const total = modalDraft.length;
+  const active = modalDraft.filter(s => s.enabled).length;
+  $('modalInfo').textContent = total + ' sensores - ' + active + ' activos';
+}
+function addCustomSensor() {
+  const canId = $('newCanId').value.trim().toUpperCase().replace(/^0X/, '');
+  const label = $('newLabel').value.trim();
+  const unit  = $('newUnit').value.trim();
+  const value = parseFloat($('newValue').value) || 0;
+  if (!/^[0-9A-F]{1,8}$/.test(canId)) { alert('CAN ID invalido (hex)'); return; }
+  if (!label) { alert('Nombre obligatorio'); return; }
+  if (modalDraft.find(s => s.canId === canId)) { alert('Ya existe'); return; }
+  modalDraft.push({ canId: canId.padStart(8, '0'), label: label, unit: unit, value: value, enabled: true, isBuiltin: false });
+  $('newCanId').value = ''; $('newLabel').value = ''; $('newUnit').value = ''; $('newValue').value = '0';
+  renderModal();
+}
+async function saveModal() {
+  try {
+    await api('/sensors', { method: 'POST', body: JSON.stringify({ sensors: modalDraft }) });
+    currentSensors = JSON.parse(JSON.stringify(modalDraft));
+    hbConfig.enabled = $('hbEnabled').checked;
+    hbConfig.intervalMs = parseInt($('hbInterval').value, 10) || 1000;
+    await api('/heartbeat', { method: 'POST', body: JSON.stringify({ enabled: hbConfig.enabled, intervalMs: hbConfig.intervalMs }) });
+    logEvent('event', 'Sensores guardados: ' + modalDraft.filter(s => s.enabled).length + ' activos');
+    updateHbBanner();
+    renderSensorsFull();
+    closeModal();
+    toast('ok', 'GUARDADO', modalDraft.filter(s => s.enabled).length + ' sensores activos');
+  } catch(e) { toast('err', 'GUARDAR FALLO', e.message); }
+}
+
+async function loadFiles() {
+  const list = $('filesList');
+  const empty = $('filesEmpty');
+  try {
+    const files = await api('/files');
+    list.querySelectorAll('.file-row:not(.header)').forEach(r => r.remove());
+    if (!files || files.length === 0) {
+      empty.textContent = 'No hay archivos en el directorio data/';
+      empty.style.display = 'block';
+      list.appendChild(empty);
+      return;
+    }
+    empty.style.display = 'none';
+    const st = await api('/status');
+    files.forEach(f => {
+      const curName = st.playbackFile ? st.playbackFile.replace(/\\/g, "/").split("/").pop() : null; const isCurrent = curName === f.name; console.log("[files]", f.name, "isCurrent=", isCurrent, "curName=", curName);
+      const ext = (f.ext || '').toLowerCase();
+      const extClass = ['hex','txt','log','csv','json'].includes(ext) ? ext : '';
+      const row = document.createElement('div');
+      row.className = 'file-row' + (isCurrent ? ' current' : '');
+      row.innerHTML = '<div class="fname" title="' + f.path + '">' + f.name + '</div>' +
+        '<div><span class="fext ' + extClass + '">' + (ext || '-') + '</span></div>' +
+        '<div class="fsize">' + f.sizeKb + ' KB</div>' +
+        '<div class="fmod">' + new Date(f.modified).toLocaleString() + '</div>' +
+        '<div class="factions">' +
+          '<a class="fact download" href="/files/download?name=' + encodeURIComponent(f.name) + '" download="' + f.name + '">BAJAR</a>' +
+          '<button class="fact load" ' + (isCurrent ? 'disabled' : '') + '>' + (isCurrent ? 'EN USO' : 'CARGAR') + '</button>' +
+          '<button class="fact delete" ' + (isCurrent ? 'disabled' : '') + '>BORRAR</button>' +
+        '</div>';
+      const loadBtn = row.querySelector('button.load');
+      if (loadBtn && !isCurrent) {
+        loadBtn.addEventListener('click', async () => {
+          try { await sendControl({ playbackFile: f.name }); logEvent('event', 'Archivo cargado: ' + f.name); toast('ok', 'CARGADO', f.name); loadFiles(); } catch(e){}
+        });
+      }
+      const delBtn = row.querySelector('button.delete');
+      if (delBtn && !isCurrent) {
+        delBtn.addEventListener('click', async () => {
+          if (!confirm('Borrar ' + f.name + '?')) return;
+          try { await fetch('/files?name=' + encodeURIComponent(f.name), { method: 'DELETE' }); logEvent('event', 'Borrado: ' + f.name); loadFiles(); }
+          catch(err) { toast('err', 'BORRAR FALLO', err.message); }
+        });
+      }
+      list.appendChild(row);
+    });
+  } catch (e) { empty.textContent = 'Error: ' + e.message; empty.style.display = 'block'; }
+}
+
+$('btnRefresh').addEventListener('click', loadFiles);
+$('btnUpload').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    logEvent('info', 'Subiendo ' + file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)...');
+    await fetch('/upload?name=' + encodeURIComponent(file.name) + '&load=false', { method: 'POST', body: file });
+    logEvent('event', 'Subido y cargado: ' + file.name);
+    toast('ok', 'SUBIDO', file.name);
+    loadFiles();
+  } catch(err) { toast('err', 'UPLOAD FALLO', err.message); }
+  e.target.value = '';
+});
+
+function logEvent(level, msg) {
+  const box = $('logsBox');
+  const t = new Date().toTimeString().slice(0,8);
+  const lvl = { info: 'INFO', warn: 'WARN', err: 'ERROR', event: 'EVENT' }[level] || 'INFO';
+  const line = document.createElement('div');
+  line.className = 'log-line ' + level;
+  line.innerHTML = '<span class="t">' + t + '</span><span class="lvl">' + lvl + '</span><span class="msg">' + escapeHtml(msg) + '</span>';
+  box.appendChild(line);
+  while (box.children.length > 500) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+$('btnClearLogs').addEventListener('click', () => { $('logsBox').innerHTML = ''; });
+
+async function sendControl(body) {
+  try { const s = await api('/control', { method: 'POST', body: JSON.stringify(body) }); setStatus(s); return s; }
+  catch (e) { toast('err', 'CONTROL FALLO', e.message); logEvent('err', e.message); throw e; }
+}
+
+$('btnStart').addEventListener('click', async () => {
+  const iMs = parseInt(($('interval').value || '').replace(/[^0-9]/g, ''), 10) || 100;
+  try {
+    await sendControl({
+      action: 'start',
+      deviceIp: $('devIp').value.trim(),
+      devicePort: parseInt($('devPort').value, 10),
+      remoteIp: $('remIp').value.trim(),
+      remotePort: parseInt($('remPort').value, 10),
+      intervalMs: iMs,
+      pgn: $('pgn').value.trim()
+    });
+    logEvent('event', 'START');
+    toast('ok', 'INICIADO', 'Simulador corriendo');
+  } catch(e) {}
+});
+$('btnStop').addEventListener('click', () => { sendControl({ action: 'stop' }); logEvent('event', 'STOP'); });
+$('btnRec').addEventListener('click', async () => {
+  const s = await api('/status');
+  sendControl({ action: s.recording ? 'record_stop' : 'record_start' });
+});
+document.querySelectorAll('.mode-btn').forEach(b => {
+  b.addEventListener('click', () => { sendControl({ mode: b.dataset.mode }); logEvent('info', 'Modo: ' + b.dataset.mode); });
+});
+
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(proto + '//' + location.host + '/ws');
+  ws.onopen = () => logEvent('info', 'WebSocket conectado');
+  ws.onmessage = evt => {
+    const msg = JSON.parse(evt.data);
+    if (msg.type === 'frame') addFrameRow(msg);
+    else if (msg.type === 'status') setStatus(msg.status);
+    else if (msg.type === 'counters') {
+      $('cntFrames').textContent = msg.frames;
+      $('cntHb').textContent = msg.heartbeats;
+      $('cntErr').textContent = msg.errors;
+      $('cntErrBox').classList.toggle('active', msg.errors > 0);
+    }
+  };
+  ws.onclose = () => { logEvent('warn', 'WebSocket desconectado, reintentando...'); setTimeout(connectWs, 2000); };
+  ws.onerror = () => ws.close();
+}
+
+(async () => {
+  logEvent('info', 'Panel v3.2.2 cargado');
+  try {
+    const s = await api('/status');
+    setStatus(s);
+    logEvent('info', 'Backend OK - ' + (s.sensors ? s.sensors.length : 0) + ' sensores, HB=' + (s.heartbeatEnabled ? 'on' : 'off'));
+  } catch (e) { logEvent('err', 'No se pudo contactar el backend'); }
+  connectWs();
+  setInterval(redrawActivity, 400);
+})();
+</script>
+</body>
+</html>

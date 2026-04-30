@@ -1,0 +1,25 @@
+Listado de rutas de carpetas
+El número de serie del volumen es 5894-DD3C
+C:.
++---bin
+¦   +---Debug
+¦       +---net8.0
+¦           +---data
++---Controllers
++---data
++---Models
++---obj
+¦   +---Debug
+¦       +---net8.0
+¦           +---ref
+¦           +---refint
+¦           +---staticwebassets
++---Properties
+¦   +---obj
+¦       +---Debug
+¦           +---net8.0
+¦               +---ref
+¦               +---refint
+¦               +---staticwebassets
++---Services
++---wwwroot

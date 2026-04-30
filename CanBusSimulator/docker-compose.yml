@@ -1,0 +1,20 @@
+ services:
+  sim:
+    build: .
+    container_name: canbus-sim
+
+    ports:
+      - "5081:5081"   # HTTP
+      - "4000:4000/udp"   # UDP entrada
+      - "11080:11080/udp" # UDP salida (opcional)
+
+    environment:
+      - ASPNETCORE_URLS=http://+:5081
+      - DEVICE_IP=0.0.0.0
+      - REMOTE_IP=192.168.11.113
+      - DEVICE_PORT=4000
+      - REMOTE_PORT=11080
+      - MODE=Auto
+      - INTERVAL_MS=100
+
+    restart: unless-stopped

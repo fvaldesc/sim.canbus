@@ -1,0 +1,31 @@
+# Artefactos de compilacion .NET
+**/bin
+**/obj
+**/out
+**/publish
+
+# IDE
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+**/*.suo
+
+# Git
+**/.git
+**/.gitignore
+**/.gitattributes
+
+# Docker
+**/Dockerfile*
+**/.dockerignore
+**/docker-compose*.yml
+
+# Otros
+**/README.md
+**/LICENSE
+**/*.md
+
+# NO ignorar data/ — contiene sample.hex que puede ser util como semilla
+# Si querés que el contenedor arranque vacio, descomenta:
+# CanBusSimulator/data/*
